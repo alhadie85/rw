@@ -19,6 +19,32 @@
   }
 }
 
+@keyframes karanggan-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: karanggan-marquee 38s linear infinite;
+}
+
+.ticker-wrapper:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
 @media print {
   header,
   .no-print {
@@ -28,5 +54,10 @@
   body {
     background-color: #ffffff !important;
     color: #000000 !important;
+  }
+
+  section {
+    break-inside: avoid;
+    border-color: #d6d3d1 !important;
   }
 }

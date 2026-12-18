@@ -2,75 +2,21 @@
   "entities": {
     "SiteSettings": {
       "title": "SiteSettings",
-      "description": "Pengaturan konten utama portal pemilihan RW dan profil Kepala Desa Karanggan",
+      "description": "Pengaturan konten utama portal pemilihan RW, teks berjalan, dan profil Kepala Desa Karanggan",
       "type": "object",
       "properties": {
-        "heroTitle": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 160,
-          "description": "Judul utama halaman portal"
-        },
-        "heroSubtitle": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 400,
-          "description": "Subjudul ringkas portal pemilihan"
-        },
-        "electionPeriod": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 80,
-          "description": "Periode masa bakti RW"
-        },
-        "importantNoticeTitle": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 160,
-          "description": "Judul pengumuman atau tulisan penting desa"
-        },
-        "importantNoticeBody": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 2000,
-          "description": "Isi pengumuman atau tulisan penting desa"
-        },
-        "kadesName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Nama Kepala Desa Karanggan"
-        },
-        "kadesTitle": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Jabatan resmi Kepala Desa"
-        },
-        "kadesMessage": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 2000,
-          "description": "Sambutan resmi Kepala Desa Karanggan"
-        },
-        "kadesPhotoUrl": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 400000,
-          "description": "URL atau Data URL terkompresi foto Kepala Desa Karanggan"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Waktu pembaruan terakhir dari server"
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID admin yang memperbarui data"
-        }
+        "heroTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "electionPeriod": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "importantNoticeTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "importantNoticeBody": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "tickerText": { "type": "string", "maxLength": 500 },
+        "kadesName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "kadesTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "kadesMessage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "kadesPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 400000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
       },
       "required": [
         "heroTitle",
@@ -88,99 +34,31 @@
     },
     "RwPublic": {
       "title": "RwPublic",
-      "description": "Data publik pemilihan RW, kelengkapan berkas panitia, dan nama Ketua RW terpilih (tanpa PII sensitif)",
+      "description": "Data publik 13 RW Desa Karanggan beserta kelengkapan 9 berkas, nama Ketua RW terpilih, dan nama RT terpilih",
       "type": "object",
       "properties": {
-        "rwId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 10,
-          "pattern": "^rw-(00[1-9]|01[0-3])$",
-          "description": "Identitas dokumen RW (rw-001 s.d. rw-013)"
-        },
-        "rwNumber": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 3,
-          "pattern": "^(00[1-9]|01[0-3])$",
-          "description": "Nomor RW 3 digit"
-        },
-        "rwLabel": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 20,
-          "description": "Label resmi seperti RW 001"
-        },
-        "dusun": {
-          "type": "string",
-          "enum": ["Dusun 1", "Dusun 2", "Dusun 3"],
-          "maxLength": 20,
-          "description": "Wilayah dusun"
-        },
-        "selectionMethod": {
-          "type": "string",
-          "enum": ["Demokrasi", "Aklamasi", "Belum Ditentukan"],
-          "maxLength": 30,
-          "description": "Metode pemilihan ketua RW"
-        },
-        "committeeChair": {
-          "type": "string",
-          "maxLength": 120,
-          "description": "Nama ketua tim panitia pemilihan tingkat RW"
-        },
-        "submissionDate": {
-          "type": "string",
-          "maxLength": 40,
-          "description": "Tanggal penyerahan berkas panitia"
-        },
-        "checklist": {
-          "type": "object",
-          "description": "Status kelengkapan 6 berkas penyerahan panitia pemilihan"
-        },
+        "rwId": { "type": "string", "minLength": 6, "maxLength": 10, "pattern": "^rw-(00[1-9]|01[0-3])$" },
+        "rwNumber": { "type": "string", "minLength": 3, "maxLength": 3, "pattern": "^(00[1-9]|01[0-3])$" },
+        "rwLabel": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "dusun": { "type": "string", "enum": ["Dusun 1", "Dusun 2", "Dusun 3"], "maxLength": 20 },
+        "selectionMethod": { "type": "string", "enum": ["Demokrasi", "Aklamasi", "Belum Ditentukan"], "maxLength": 30 },
+        "committeeChair": { "type": "string", "maxLength": 120 },
+        "submissionDate": { "type": "string", "maxLength": 40 },
+        "electionDate": { "type": "string", "maxLength": 40 },
+        "checklist": { "type": "object", "description": "Status kelengkapan 9 berkas wajib pemilihan RW" },
         "berkasStatus": {
           "type": "string",
-          "enum": ["Lengkap", "Proses", "Belum Masuk"],
-          "maxLength": 20,
-          "description": "Ringkasan status kelengkapan berkas"
+          "enum": ["Lengkap", "Belum Lengkap", "Menunggu Verifikasi", "Belum Proses", "Proses", "Belum Masuk"],
+          "maxLength": 30
         },
-        "berkasNotes": {
-          "type": "string",
-          "maxLength": 500,
-          "description": "Catatan verifikasi panitia desa"
-        },
-        "electedName": {
-          "type": "string",
-          "maxLength": 120,
-          "description": "Nama lengkap Ketua RW terpilih"
-        },
-        "electedTermStatus": {
-          "type": "string",
-          "enum": ["Terpilih", "Menunggu Penetapan"],
-          "maxLength": 30,
-          "description": "Status penetapan Ketua RW"
-        },
-        "maskedNik": {
-          "type": "string",
-          "maxLength": 30,
-          "description": "NIK tersensor untuk tampilan publik"
-        },
-        "publicAddressArea": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Wilayah/kampung umum Ketua RW tanpa alamat rumah lengkap"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Waktu pembaruan dari server"
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID admin yang memperbarui"
-        }
+        "berkasNotes": { "type": "string", "maxLength": 500 },
+        "electedName": { "type": "string", "maxLength": 120 },
+        "electedRtName": { "type": "string", "maxLength": 160 },
+        "electedTermStatus": { "type": "string", "enum": ["Terpilih", "Menunggu Penetapan"], "maxLength": 30 },
+        "maskedNik": { "type": "string", "maxLength": 30 },
+        "publicAddressArea": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
       },
       "required": [
         "rwId",
@@ -203,89 +81,29 @@
     },
     "RwPrivate": {
       "title": "RwPrivate",
-      "description": "Data PII sensitif Ketua RW terpilih (NIK lengkap, Alamat lengkap, No. WhatsApp) khusus akses Admin",
+      "description": "Data PII sensitif Ketua RW terpilih & kontak panitia RW khusus akses Admin",
       "type": "object",
       "properties": {
-        "rwId": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 10,
-          "pattern": "^rw-(00[1-9]|01[0-3])$",
-          "description": "Identitas dokumen RW (rw-001 s.d. rw-013)"
-        },
-        "nik": {
-          "type": "string",
-          "maxLength": 20,
-          "pattern": "^$|^[0-9]{16}$",
-          "description": "NIK 16 digit Ketua RW terpilih"
-        },
-        "fullAddress": {
-          "type": "string",
-          "maxLength": 300,
-          "description": "Alamat domisili lengkap Ketua RW terpilih"
-        },
-        "whatsapp": {
-          "type": "string",
-          "maxLength": 25,
-          "pattern": "^$|^[0-9+\\-\\s]{8,20}$",
-          "description": "Nomor WhatsApp aktif Ketua RW terpilih"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Waktu pembaruan dari server"
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID admin yang memperbarui"
-        }
+        "rwId": { "type": "string", "minLength": 6, "maxLength": 10, "pattern": "^rw-(00[1-9]|01[0-3])$" },
+        "nik": { "type": "string", "maxLength": 20, "pattern": "^$|^[0-9]{16}$" },
+        "fullAddress": { "type": "string", "maxLength": 300 },
+        "whatsapp": { "type": "string", "maxLength": 25, "pattern": "^$|^[0-9+\\-\\s]{8,20}$" },
+        "committeePhone": { "type": "string", "maxLength": 25, "pattern": "^$|^[0-9+\\-\\s]{8,20}$" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
       },
-      "required": [
-        "rwId",
-        "nik",
-        "fullAddress",
-        "whatsapp",
-        "updatedAt",
-        "updatedBy"
-      ]
+      "required": ["rwId", "nik", "fullAddress", "whatsapp", "updatedAt", "updatedBy"]
     },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Daftar pengguna admin resmi portal Desa Karanggan",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID admin"
-        },
-        "email": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 160,
-          "description": "Email Google terverifikasi admin"
-        },
-        "displayName": {
-          "type": "string",
-          "maxLength": 120,
-          "description": "Nama tampilan admin"
-        },
-        "role": {
-          "type": "string",
-          "enum": ["admin"],
-          "maxLength": 20,
-          "description": "Peran admin"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Waktu pendaftaran admin"
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "displayName", "role", "createdAt"]
     }
@@ -293,15 +111,15 @@
   "firestore": {
     "/siteSettings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSettings" },
-      "description": "Pengaturan publik portal dan sambutan/foto Kepala Desa Karanggan (publik baca, admin tulis)"
+      "description": "Pengaturan publik portal, teks berjalan, dan sambutan/foto Kepala Desa Karanggan"
     },
     "/rwPublic/{rwId}": {
       "schema": { "$ref": "#/entities/RwPublic" },
-      "description": "Data publik 13 RW Desa Karanggan beserta kelengkapan berkas panitia dan nama ketua RW terpilih"
+      "description": "Data publik 13 RW Desa Karanggan beserta kelengkapan 9 berkas panitia dan nama ketua RW/RT terpilih"
     },
     "/rwPrivate/{rwId}": {
       "schema": { "$ref": "#/entities/RwPrivate" },
-      "description": "Data PII sensitif Ketua RW terpilih (NIK, Alamat lengkap, No. WhatsApp) hanya dapat dibaca dan ditulis admin"
+      "description": "Data PII sensitif Ketua RW terpilih & no HP panitia RW hanya dapat dibaca dan ditulis admin"
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

@@ -2,38 +2,61 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminControlDrawer, type AdminTab } from './components/AdminControlDrawer';
 import { AdminLoginModal } from './components/AdminLoginModal';
-import { BerkasPanitiaSection } from './components/BerkasPanitiaSection';
-import { ElectedRwDirectorySection } from './components/ElectedRwDirectorySection';
+import { CommitteeAndTimelineSection } from './components/CommitteeAndTimelineSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FooterSection } from './components/FooterSection';
 import { Header } from './components/Header';
 import { HeroAndNoticeSection } from './components/HeroAndNoticeSection';
-import { KadesSection } from './components/KadesSection';
+import { PanduanSection } from './components/PanduanSection';
+import { RwDataRecapSection } from './components/RwDataRecapSection';
+import { RwEditModal } from './components/RwEditModal';
 import { DEFAULT_SITE_SETTINGS, mergeRwRecords } from './lib/defaultData';
 import {
   checkUserIsAdmin,
   fetchRwPrivateMap,
+  saveRwRecord,
+  saveSiteSettings,
   subscribeRwPublic,
   subscribeSiteSettings,
 } from './lib/electionService';
 import { auth, testConnection } from './lib/firebase';
-import type { RwPrivateRecord, RwPublicRecord, SiteSettings } from './types/election';
+import {
+  loadLocalAdminSession,
+  loadLocalOverrides,
+  saveLocalRw,
+  saveLocalSettings,
+  setLocalAdminSession,
+  type LocalOverrides,
+} from './lib/localStore';
+import { validateRwInput, validateSiteSettingsInput } from './lib/validation';
+import type {
+  RwPrivateRecord,
+  RwPublicRecord,
+  SiteSettings,
+} from './types/election';
 
 function PortalContent() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isGoogleAdmin, setIsGoogleAdmin] = useState(false);
+  const [isLocalAdmin, setIsLocalAdmin] = useState<boolean>(() => loadLocalAdminSession());
   const [checkingAdmin, setCheckingAdmin] = useState(false);
 
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [remoteSettings, setRemoteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [settingsPersisted, setSettingsPersisted] = useState(false);
   const [rwPublicDocs, setRwPublicDocs] = useState<RwPublicRecord[]>([]);
   const [rwPrivateMap, setRwPrivateMap] = useState<Record<string, RwPrivateRecord>>({});
+  const [localOverrides, setLocalOverrides] = useState<LocalOverrides>(() =>
+    loadLocalOverrides(),
+  );
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<AdminTab>('settings');
-  const [drawerRwId, setDrawerRwId] = useState<string>('rw-001');
+  const [editRwId, setEditRwId] = useState<string | null>(null);
+
+  const isAdmin = isGoogleAdmin || isLocalAdmin;
 
   if (asyncError) {
     throw asyncError;
@@ -48,14 +71,14 @@ function PortalContent() {
       setUser(nextUser);
       setAuthReady(true);
       if (!nextUser) {
-        setIsAdmin(false);
+        setIsGoogleAdmin(false);
         setRwPrivateMap({});
         return;
       }
       setCheckingAdmin(true);
       try {
         const adminFlag = await checkUserIsAdmin(nextUser);
-        setIsAdmin(adminFlag);
+        setIsGoogleAdmin(adminFlag);
       } catch (err) {
         setAsyncError(err instanceof Error ? err : new Error(String(err)));
       } finally {
@@ -69,7 +92,7 @@ function PortalContent() {
     if (!authReady) return;
     const unsubSettings = subscribeSiteSettings(
       (nextSettings, persisted) => {
-        setSettings(nextSettings);
+        setRemoteSettings(nextSettings);
         setSettingsPersisted(persisted);
       },
       (err) => setAsyncError(err),
@@ -85,35 +108,87 @@ function PortalContent() {
   }, [authReady]);
 
   const refreshPrivate = useCallback(async () => {
-    if (!authReady || !isAdmin) return;
+    if (!authReady || !isGoogleAdmin) return;
     try {
       const priv = await fetchRwPrivateMap();
       setRwPrivateMap(priv);
     } catch (err) {
       setAsyncError(err instanceof Error ? err : new Error(String(err)));
     }
-  }, [authReady, isAdmin]);
+  }, [authReady, isGoogleAdmin]);
 
   useEffect(() => {
-    if (authReady && isAdmin) {
+    if (authReady && isGoogleAdmin) {
       void refreshPrivate();
     }
-  }, [authReady, isAdmin, refreshPrivate]);
+  }, [authReady, isGoogleAdmin, refreshPrivate]);
 
-  const rwRecords = useMemo(
-    () => mergeRwRecords(rwPublicDocs, rwPrivateMap),
-    [rwPublicDocs, rwPrivateMap],
+  const settings = useMemo<SiteSettings>(
+    () => ({
+      ...DEFAULT_SITE_SETTINGS,
+      ...remoteSettings,
+      ...(localOverrides.settings || {}),
+    }),
+    [remoteSettings, localOverrides.settings],
   );
 
-  function openAdminAt(tab: AdminTab, rwId = 'rw-001') {
+  const rwRecords = useMemo(
+    () => mergeRwRecords(rwPublicDocs, rwPrivateMap, localOverrides),
+    [rwPublicDocs, rwPrivateMap, localOverrides],
+  );
+
+  const editingRwRecord = useMemo(
+    () => (editRwId ? rwRecords.find((r) => r.rwId === editRwId) ?? null : null),
+    [editRwId, rwRecords],
+  );
+
+  function openAdminAt(tab: AdminTab) {
     setDrawerTab(tab);
-    setDrawerRwId(rwId);
     setDrawerOpen(true);
+  }
+
+  async function handleSaveSettings(nextSettings: SiteSettings) {
+    const check = validateSiteSettingsInput(nextSettings);
+    if (!check.valid) {
+      throw new Error(check.errors.join(' '));
+    }
+    if (isGoogleAdmin && user) {
+      await saveSiteSettings(nextSettings, user.uid);
+    }
+    saveLocalSettings({ ...check.sanitized });
+    setLocalOverrides((prev) => ({
+      ...prev,
+      settings: { ...check.sanitized },
+    }));
+  }
+
+  async function handleSaveRw(pub: RwPublicRecord, priv: RwPrivateRecord) {
+    const check = validateRwInput(pub, priv);
+    if (!check.valid) {
+      throw new Error(check.errors.join(' '));
+    }
+    if (isGoogleAdmin && user) {
+      await saveRwRecord(pub, priv, user.uid);
+      await refreshPrivate();
+    }
+    saveLocalRw(check.sanitizedPublic, check.sanitizedPrivate);
+    setLocalOverrides((prev) => ({
+      ...prev,
+      rwPublic: {
+        ...(prev.rwPublic || {}),
+        [check.sanitizedPublic.rwId]: check.sanitizedPublic,
+      },
+      rwPrivate: {
+        ...(prev.rwPrivate || {}),
+        [check.sanitizedPrivate.rwId]: check.sanitizedPrivate,
+      },
+    }));
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
       <Header
+        tickerText={settings.tickerText}
         isAdmin={isAdmin}
         onOpenAdminLogin={() => setLoginModalOpen(true)}
         onOpenAdminPanel={() => openAdminAt('settings')}
@@ -127,73 +202,71 @@ function PortalContent() {
           onEditNoticeClick={() => openAdminAt('settings')}
         />
 
-        <BerkasPanitiaSection
+        <CommitteeAndTimelineSection />
+
+        <RwDataRecapSection
           rwRecords={rwRecords}
           isAdmin={isAdmin}
-          onEditRw={(rwId) => openAdminAt('rw', rwId)}
+          onEditRw={(rwId) => setEditRwId(rwId)}
         />
 
-        <ElectedRwDirectorySection
+        <PanduanSection
           settings={settings}
           rwRecords={rwRecords}
           isAdmin={isAdmin}
-          onEditRw={(rwId) => openAdminAt('rw', rwId)}
-        />
-
-        <KadesSection
-          settings={settings}
-          isAdmin={isAdmin}
-          onEditKadesClick={() => openAdminAt('settings')}
         />
       </main>
 
-      <footer className="bg-white border-t border-stone-200 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone-500">
-          <div className="space-y-1">
-            <p className="font-serif text-sm font-semibold text-stone-800">
-              Pemerintah Desa Karanggan
-            </p>
-            <p>
-              Portal Resmi Pemilihan Ketua RW · Dusun 1, Dusun 2, dan Dusun 3 (RW 001 – RW 013)
-            </p>
-          </div>
-          <div className="flex items-center gap-5">
-            <a href="#berkas-panitia" className="hover:text-stone-900">
-              Berkas Panitia
-            </a>
-            <a href="#ketua-rw" className="hover:text-stone-900">
-              Ketua RW Terpilih
-            </a>
-            <button
-              type="button"
-              onClick={() => (isAdmin ? openAdminAt('settings') : setLoginModalOpen(true))}
-              className="hover:text-stone-900 cursor-pointer"
-            >
-              {isAdmin ? 'Panel Admin' : 'Login Admin'}
-            </button>
-          </div>
-        </div>
-      </footer>
+      <FooterSection
+        isAdmin={isAdmin}
+        onOpenAdminLogin={() => setLoginModalOpen(true)}
+        onOpenAdminPanel={() => openAdminAt('settings')}
+      />
 
       <AdminLoginModal
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         currentUser={user}
-        isAdmin={isAdmin}
+        isGoogleAdmin={isGoogleAdmin}
+        isLocalAdmin={isLocalAdmin}
         checkingAdmin={checkingAdmin}
+        onLocalLoginSuccess={() => {
+          setLocalAdminSession(true);
+          setIsLocalAdmin(true);
+        }}
+        onLocalLogout={() => {
+          setLocalAdminSession(false);
+          setIsLocalAdmin(false);
+        }}
       />
 
-      {isAdmin && user && (
+      {isAdmin && (
         <AdminControlDrawer
           isOpen={drawerOpen}
           initialTab={drawerTab}
-          initialRwId={drawerRwId}
           onClose={() => setDrawerOpen(false)}
           user={user}
+          isGoogleAdmin={isGoogleAdmin}
+          isLocalAdmin={isLocalAdmin}
           settings={settings}
           settingsPersisted={settingsPersisted}
           rwRecords={rwRecords}
+          onSaveSettings={handleSaveSettings}
+          onOpenRwEditor={(rwId) => setEditRwId(rwId)}
+          onLocalLogout={() => {
+            setLocalAdminSession(false);
+            setIsLocalAdmin(false);
+          }}
           onRefreshPrivate={refreshPrivate}
+        />
+      )}
+
+      {isAdmin && (
+        <RwEditModal
+          isOpen={Boolean(editRwId)}
+          rwRecord={editingRwRecord}
+          onClose={() => setEditRwId(null)}
+          onSave={handleSaveRw}
         />
       )}
     </div>

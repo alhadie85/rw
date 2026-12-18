@@ -60,6 +60,7 @@ service cloud.firestore {
           'electionPeriod',
           'importantNoticeTitle',
           'importantNoticeBody',
+          'tickerText',
           'kadesName',
           'kadesTitle',
           'kadesMessage',
@@ -72,6 +73,7 @@ service cloud.firestore {
         data.electionPeriod is string && data.electionPeriod.size() >= 3 && data.electionPeriod.size() <= 80 &&
         data.importantNoticeTitle is string && data.importantNoticeTitle.size() >= 3 && data.importantNoticeTitle.size() <= 160 &&
         data.importantNoticeBody is string && data.importantNoticeBody.size() >= 3 && data.importantNoticeBody.size() <= 2000 &&
+        (!('tickerText' in data) || (data.tickerText is string && data.tickerText.size() <= 500)) &&
         data.kadesName is string && data.kadesName.size() >= 2 && data.kadesName.size() <= 120 &&
         data.kadesTitle is string && data.kadesTitle.size() >= 2 && data.kadesTitle.size() <= 120 &&
         data.kadesMessage is string && data.kadesMessage.size() >= 3 && data.kadesMessage.size() <= 2000 &&
@@ -96,14 +98,20 @@ service cloud.firestore {
           'daftarHadir',
           'daftarPemilihTetap',
           'hasilPerhitungan',
-          'suratPernyataan'
+          'suratPernyataan',
+          'ktpKk',
+          'ijazahTerakhir',
+          'pasFoto'
         ]) &&
         checklist.skPanitia is bool &&
         checklist.beritaAcara is bool &&
         checklist.daftarHadir is bool &&
         checklist.daftarPemilihTetap is bool &&
         checklist.hasilPerhitungan is bool &&
-        checklist.suratPernyataan is bool;
+        checklist.suratPernyataan is bool &&
+        (!('ktpKk' in checklist) || checklist.ktpKk is bool) &&
+        (!('ijazahTerakhir' in checklist) || checklist.ijazahTerakhir is bool) &&
+        (!('pasFoto' in checklist) || checklist.pasFoto is bool);
     }
 
     function isValidRwPublic(data, rwId) {
@@ -133,10 +141,12 @@ service cloud.firestore {
           'selectionMethod',
           'committeeChair',
           'submissionDate',
+          'electionDate',
           'checklist',
           'berkasStatus',
           'berkasNotes',
           'electedName',
+          'electedRtName',
           'electedTermStatus',
           'maskedNik',
           'publicAddressArea',
@@ -150,10 +160,12 @@ service cloud.firestore {
         data.selectionMethod is string && data.selectionMethod.size() <= 30 && data.selectionMethod in ['Demokrasi', 'Aklamasi', 'Belum Ditentukan'] &&
         data.committeeChair is string && data.committeeChair.size() <= 120 &&
         data.submissionDate is string && data.submissionDate.size() <= 40 &&
+        (!('electionDate' in data) || (data.electionDate is string && data.electionDate.size() <= 40)) &&
         isValidChecklist(data.checklist) &&
-        data.berkasStatus is string && data.berkasStatus.size() <= 20 && data.berkasStatus in ['Lengkap', 'Proses', 'Belum Masuk'] &&
+        data.berkasStatus is string && data.berkasStatus.size() <= 30 && data.berkasStatus in ['Lengkap', 'Belum Lengkap', 'Menunggu Verifikasi', 'Belum Proses', 'Proses', 'Belum Masuk'] &&
         data.berkasNotes is string && data.berkasNotes.size() <= 500 &&
         data.electedName is string && data.electedName.size() <= 120 &&
+        (!('electedRtName' in data) || (data.electedRtName is string && data.electedRtName.size() <= 160)) &&
         data.electedTermStatus is string && data.electedTermStatus.size() <= 30 && data.electedTermStatus in ['Terpilih', 'Menunggu Penetapan'] &&
         data.maskedNik is string && data.maskedNik.size() <= 30 &&
         data.publicAddressArea is string && data.publicAddressArea.size() <= 160 &&
@@ -175,6 +187,7 @@ service cloud.firestore {
           'nik',
           'fullAddress',
           'whatsapp',
+          'committeePhone',
           'updatedAt',
           'updatedBy'
         ]) &&
@@ -182,6 +195,7 @@ service cloud.firestore {
         data.nik is string && data.nik.size() <= 20 && data.nik.matches('^$|^[0-9]{16}$') &&
         data.fullAddress is string && data.fullAddress.size() <= 300 &&
         data.whatsapp is string && data.whatsapp.size() <= 25 && data.whatsapp.matches('^$|^[0-9+\\-\\s]{8,20}$') &&
+        (!('committeePhone' in data) || (data.committeePhone is string && data.committeePhone.size() <= 25 && data.committeePhone.matches('^$|^[0-9+\\-\\s]{8,20}$'))) &&
         data.updatedAt == request.time &&
         data.updatedBy is string && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid;
     }
@@ -197,8 +211,6 @@ service cloud.firestore {
     }
 
     // --- Collection Rules ---
-
-    // 1. Site Settings (Publik baca dokumen 'main', hanya Admin yang dapat mengubah)
     match /siteSettings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'main';
       allow list: if isAdmin();
@@ -210,6 +222,7 @@ service cloud.firestore {
           'electionPeriod',
           'importantNoticeTitle',
           'importantNoticeBody',
+          'tickerText',
           'kadesName',
           'kadesTitle',
           'kadesMessage',
@@ -220,7 +233,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. RW Public Roster & Committee Files (Publik baca, hanya Admin yang dapat menulis)
     match /rwPublic/{rwId} {
       allow get: if isValidRwId(rwId);
       allow list: if resource.data.dusun in ['Dusun 1', 'Dusun 2', 'Dusun 3'];
@@ -234,10 +246,12 @@ service cloud.firestore {
           'selectionMethod',
           'committeeChair',
           'submissionDate',
+          'electionDate',
           'checklist',
           'berkasStatus',
           'berkasNotes',
           'electedName',
+          'electedRtName',
           'electedTermStatus',
           'maskedNik',
           'publicAddressArea',
@@ -247,7 +261,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. RW Private PII (NIK, Alamat Lengkap, WhatsApp) - Strictly Admin-only read & write
     match /rwPrivate/{rwId} {
       allow get: if isAdmin() && isValidRwId(rwId);
       allow list: if isAdmin();
@@ -258,13 +271,13 @@ service cloud.firestore {
           'nik',
           'fullAddress',
           'whatsapp',
+          'committeePhone',
           'updatedAt',
           'updatedBy'
         ]);
       allow delete: if false;
     }
 
-    // 4. Admins Registry
     match /admins/{adminId} {
       allow get: if (isVerified() && request.auth.uid == adminId) || isAdmin();
       allow list: if isAdmin();

@@ -2,17 +2,24 @@ export type DusunName = 'Dusun 1' | 'Dusun 2' | 'Dusun 3';
 
 export type SelectionMethod = 'Demokrasi' | 'Aklamasi' | 'Belum Ditentukan';
 
-export type BerkasStatus = 'Lengkap' | 'Proses' | 'Belum Masuk';
+export type BerkasStatus =
+  | 'Lengkap'
+  | 'Belum Lengkap'
+  | 'Menunggu Verifikasi'
+  | 'Belum Proses';
 
 export type ElectedTermStatus = 'Terpilih' | 'Menunggu Penetapan';
 
 export interface CommitteeChecklist {
+  ktpKk: boolean;
+  ijazahTerakhir: boolean;
+  pasFoto: boolean;
+  suratPernyataan: boolean;
   skPanitia: boolean;
+  daftarPemilihTetap: boolean;
   beritaAcara: boolean;
   daftarHadir: boolean;
-  daftarPemilihTetap: boolean;
   hasilPerhitungan: boolean;
-  suratPernyataan: boolean;
 }
 
 export interface SiteSettings {
@@ -21,6 +28,7 @@ export interface SiteSettings {
   electionPeriod: string;
   importantNoticeTitle: string;
   importantNoticeBody: string;
+  tickerText: string;
   kadesName: string;
   kadesTitle: string;
   kadesMessage: string;
@@ -37,10 +45,12 @@ export interface RwPublicRecord {
   selectionMethod: SelectionMethod;
   committeeChair: string;
   submissionDate: string;
+  electionDate: string;
   checklist: CommitteeChecklist;
-  berkasStatus: BerkasStatus;
+  berkasStatus: BerkasStatus | 'Proses' | 'Belum Masuk';
   berkasNotes: string;
   electedName: string;
+  electedRtName: string;
   electedTermStatus: ElectedTermStatus;
   maskedNik: string;
   publicAddressArea: string;
@@ -53,6 +63,7 @@ export interface RwPrivateRecord {
   nik: string;
   fullAddress: string;
   whatsapp: string;
+  committeePhone: string;
   updatedAt?: unknown;
   updatedBy?: string;
 }

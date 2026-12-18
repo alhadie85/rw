@@ -20,6 +20,7 @@ export const BLUEPRINT_LIMITS = {
   importantNoticeTitleMax: 160,
   importantNoticeBodyMin: 3,
   importantNoticeBodyMax: 2000,
+  tickerTextMax: 500,
   kadesNameMin: 2,
   kadesNameMax: 120,
   kadesTitleMin: 2,
@@ -31,8 +32,10 @@ export const BLUEPRINT_LIMITS = {
   rwNumberPattern: /^(00[1-9]|01[0-3])$/,
   committeeChairMax: 120,
   submissionDateMax: 40,
+  electionDateMax: 40,
   berkasNotesMax: 500,
   electedNameMax: 120,
+  electedRtNameMax: 160,
   maskedNikMax: 30,
   publicAddressAreaMax: 160,
   nikPattern: /^$|^[0-9]{16}$/,
@@ -47,9 +50,34 @@ export const CHECKLIST_ITEMS: Array<{
   description: string;
 }> = [
   {
+    key: 'ktpKk',
+    label: 'Fotokopi KTP & KK',
+    description: 'Identitas kependudukan sah domisili wilayah RW Desa Karanggan.',
+  },
+  {
+    key: 'ijazahTerakhir',
+    label: 'Fotokopi Ijazah Terakhir',
+    description: 'Bukti pendidikan terakhir bakal calon Ketua RW.',
+  },
+  {
+    key: 'pasFoto',
+    label: 'Pas Foto 4x6',
+    description: 'Pas foto terbaru ukuran 4x6 latar belakang resmi.',
+  },
+  {
+    key: 'suratPernyataan',
+    label: 'Surat Pernyataan Bersedia Menjadi Ketua RW',
+    description: 'Surat kesanggupan & pakta integritas bermeterai.',
+  },
+  {
     key: 'skPanitia',
     label: 'SK Panitia Pemilihan RW',
-    description: 'Surat Keputusan pembentukan tim panitia tingkat RW.',
+    description: 'Surat Keputusan pembentukan tim panitia pemilihan tingkat RW.',
+  },
+  {
+    key: 'daftarPemilihTetap',
+    label: 'Rekap Daftar Pemilih (DPT / KK)',
+    description: 'Data pemilih tetap atau perwakilan kepala keluarga.',
   },
   {
     key: 'beritaAcara',
@@ -58,35 +86,51 @@ export const CHECKLIST_ITEMS: Array<{
   },
   {
     key: 'daftarHadir',
-    label: 'Daftar Hadir Pemilih / Musyawarah',
-    description: 'Lembar presensi warga dan tokoh masyarakat.',
-  },
-  {
-    key: 'daftarPemilihTetap',
-    label: 'Rekap Daftar Pemilih (DPT / KK)',
-    description: 'Data pemilih tetap atau perwakilan kepala keluarga.',
+    label: 'Daftar Hadir Pemilih',
+    description: 'Lembar presensi warga dan tokoh masyarakat saat pemilihan.',
   },
   {
     key: 'hasilPerhitungan',
     label: 'Rekapitulasi Hasil & Penetapan',
-    description: 'Berita acara perolehan suara atau kesepakatan mufakat.',
-  },
-  {
-    key: 'suratPernyataan',
-    label: 'Surat Pernyataan & Pakta Integritas',
-    description: 'Berkas kesanggupan calon Ketua RW terpilih.',
+    description: 'Berita acara penghitungan suara atau kesepakatan mufakat.',
   },
 ];
 
-export function countChecklistCompleted(checklist: CommitteeChecklist): number {
-  return CHECKLIST_ITEMS.reduce((sum, item) => (checklist[item.key] ? sum + 1 : sum), 0);
+export function normalizeBerkasStatus(
+  status: string | undefined,
+): BerkasStatus {
+  if (status === 'Lengkap') return 'Lengkap';
+  if (status === 'Menunggu Verifikasi') return 'Menunggu Verifikasi';
+  if (status === 'Proses' || status === 'Belum Lengkap') return 'Belum Lengkap';
+  return 'Belum Proses';
 }
 
-export function deriveBerkasStatus(checklist: CommitteeChecklist): BerkasStatus {
+export function normalizeChecklist(
+  partial: Partial<CommitteeChecklist> | undefined,
+): CommitteeChecklist {
+  return {
+    ktpKk: Boolean(partial?.ktpKk),
+    ijazahTerakhir: Boolean(partial?.ijazahTerakhir),
+    pasFoto: Boolean(partial?.pasFoto),
+    suratPernyataan: Boolean(partial?.suratPernyataan),
+    skPanitia: Boolean(partial?.skPanitia),
+    daftarPemilihTetap: Boolean(partial?.daftarPemilihTetap),
+    beritaAcara: Boolean(partial?.beritaAcara),
+    daftarHadir: Boolean(partial?.daftarHadir),
+    hasilPerhitungan: Boolean(partial?.hasilPerhitungan),
+  };
+}
+
+export function countChecklistCompleted(checklist: Partial<CommitteeChecklist>): number {
+  const norm = normalizeChecklist(checklist);
+  return CHECKLIST_ITEMS.reduce((sum, item) => (norm[item.key] ? sum + 1 : sum), 0);
+}
+
+export function deriveBerkasStatus(checklist: Partial<CommitteeChecklist>): BerkasStatus {
   const completed = countChecklistCompleted(checklist);
   if (completed === CHECKLIST_ITEMS.length) return 'Lengkap';
-  if (completed > 0) return 'Proses';
-  return 'Belum Masuk';
+  if (completed > 0) return 'Belum Lengkap';
+  return 'Belum Proses';
 }
 
 export function maskNik(nik: string): string {
@@ -120,6 +164,7 @@ export function validateSiteSettingsInput(input: SiteSettings): {
   const importantNoticeBody = input.importantNoticeBody
     .trim()
     .slice(0, BLUEPRINT_LIMITS.importantNoticeBodyMax);
+  const tickerText = (input.tickerText || '').trim().slice(0, BLUEPRINT_LIMITS.tickerTextMax);
   const kadesName = input.kadesName.trim().slice(0, BLUEPRINT_LIMITS.kadesNameMax);
   const kadesTitle = input.kadesTitle.trim().slice(0, BLUEPRINT_LIMITS.kadesTitleMax);
   const kadesMessage = input.kadesMessage.trim().slice(0, BLUEPRINT_LIMITS.kadesMessageMax);
@@ -162,6 +207,7 @@ export function validateSiteSettingsInput(input: SiteSettings): {
       electionPeriod,
       importantNoticeTitle,
       importantNoticeBody,
+      tickerText,
       kadesName,
       kadesTitle,
       kadesMessage,
@@ -188,8 +234,10 @@ export function validateRwInput(
   const selectionMethod: SelectionMethod = pub.selectionMethod;
   const committeeChair = pub.committeeChair.trim().slice(0, BLUEPRINT_LIMITS.committeeChairMax);
   const submissionDate = pub.submissionDate.trim().slice(0, BLUEPRINT_LIMITS.submissionDateMax);
+  const electionDate = (pub.electionDate || '').trim().slice(0, BLUEPRINT_LIMITS.electionDateMax);
   const berkasNotes = pub.berkasNotes.trim().slice(0, BLUEPRINT_LIMITS.berkasNotesMax);
   const electedName = pub.electedName.trim().slice(0, BLUEPRINT_LIMITS.electedNameMax);
+  const electedRtName = (pub.electedRtName || '').trim().slice(0, BLUEPRINT_LIMITS.electedRtNameMax);
   const electedTermStatus: ElectedTermStatus = pub.electedTermStatus;
   const publicAddressArea = pub.publicAddressArea
     .trim()
@@ -198,6 +246,7 @@ export function validateRwInput(
   const cleanNik = priv.nik.replace(/\s+/g, '').trim();
   const fullAddress = priv.fullAddress.trim().slice(0, BLUEPRINT_LIMITS.fullAddressMax);
   const whatsapp = priv.whatsapp.trim().slice(0, BLUEPRINT_LIMITS.whatsappMax);
+  const committeePhone = (priv.committeePhone || '').trim().slice(0, BLUEPRINT_LIMITS.whatsappMax);
 
   if (!BLUEPRINT_LIMITS.rwIdPattern.test(rwId)) {
     errors.push('ID RW tidak valid (harus rw-001 s.d. rw-013).');
@@ -211,17 +260,12 @@ export function validateRwInput(
   if (!BLUEPRINT_LIMITS.whatsappPattern.test(whatsapp)) {
     errors.push('No. WhatsApp harus kosong atau berisi 8–20 karakter angka/+/spasi/-.');
   }
+  if (!BLUEPRINT_LIMITS.whatsappPattern.test(committeePhone)) {
+    errors.push('No. HP Panitia RW harus kosong atau berisi 8–20 karakter angka/+/spasi/-.');
+  }
 
-  const checklist: CommitteeChecklist = {
-    skPanitia: Boolean(pub.checklist.skPanitia),
-    beritaAcara: Boolean(pub.checklist.beritaAcara),
-    daftarHadir: Boolean(pub.checklist.daftarHadir),
-    daftarPemilihTetap: Boolean(pub.checklist.daftarPemilihTetap),
-    hasilPerhitungan: Boolean(pub.checklist.hasilPerhitungan),
-    suratPernyataan: Boolean(pub.checklist.suratPernyataan),
-  };
-
-  const berkasStatus = pub.berkasStatus;
+  const checklist = normalizeChecklist(pub.checklist);
+  const berkasStatus = normalizeBerkasStatus(pub.berkasStatus);
 
   return {
     valid: errors.length === 0,
@@ -234,10 +278,12 @@ export function validateRwInput(
       selectionMethod,
       committeeChair,
       submissionDate,
+      electionDate,
       checklist,
       berkasStatus,
       berkasNotes,
       electedName,
+      electedRtName,
       electedTermStatus,
       maskedNik: maskNik(cleanNik),
       publicAddressArea,
@@ -247,6 +293,7 @@ export function validateRwInput(
       nik: cleanNik,
       fullAddress,
       whatsapp,
+      committeePhone,
     },
   };
 }
@@ -292,4 +339,24 @@ export async function compressImageFileToDataUrl(file: File): Promise<string> {
     };
     reader.readAsDataURL(file);
   });
+}
+
+// SHA-256 verification helper so raw password is never stored in plain UI text
+export const ADMIN_LOCAL_USERNAME = 'admin';
+const ADMIN_PASS_SHA256 =
+  'e13e2b69410e661c4ae0f424fcf568d8fc5f26b73e89f6ee9901bb7aa7db573e';
+
+export async function verifyLocalAdminCredentials(
+  username: string,
+  password: string,
+): Promise<boolean> {
+  if (username.trim().toLowerCase() !== ADMIN_LOCAL_USERNAME) {
+    return false;
+  }
+  const encoded = new TextEncoder().encode(password);
+  const digestBuffer = await crypto.subtle.digest('SHA-256', encoded);
+  const hashHex = Array.from(new Uint8Array(digestBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return hashHex === ADMIN_PASS_SHA256;
 }
